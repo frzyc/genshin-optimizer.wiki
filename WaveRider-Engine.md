@@ -18,48 +18,55 @@ We now discuss the design of the new formula engine.
 
 The new formula engine breaks down formulas into the simplest building blocks, such as summation, production, read, and write. This allows for more stringent optimization, terms rearrangement, and potentially auto-differentiation.
 
-In this system, each *formula* calculates its result either from the results of other formulas (dependencies) or the external values. Thus, the chain of formula dependencies forms a hierarchy that specifies the necessary calculations. Its structure is as follows.
+In this system, each *formula* calculates its result either from the results of other formulas (dependencies) or the external values. Thus, the chain of formula dependencies forms a hierarchy that specifies the necessary calculations. This hierarchy consists of nodes, with the root node representing the formula that we wish to compute. The type structure of the node is as follows.
 
 ```
-type Formula = {
-  action: "add" | "mul" | ...
-  dependencies: Formula[]
-} | ReadFormula | number
+type NodeBase = {
+  operation: "add" | "mul" | ...
+  operands: Node[]
+}
 
-type ReadFormula = {
-  action: "read"
-  dependencies: Formula[] // Always empty
-  id: string[]
+type Node = Constant | ReadNode | Subscript | FormulaNode | DataNode
+
+type DataNode // Structure TBD
+
+// A single constant
+type Constant = {
+  operation: "const"
+  value: number
+
+  operands: never[]
 }
-type WriteFormula ={
-  action: "write"
-  dependencies: Formula[] // Has 1 entry
-  context: Context
+
+// "Read" from the given data
+type ReadNode = {
+  operation: "read"
+  key: Path<FormulaContext, Formula | undefined>
+
+  operands: never[]
 }
-type Context {
-  [key: string]: Context | Formula
+
+// list[operands[0]]
+type SubscriptNode = {
+  operation: "subscript"
+  list: number[]
+
+  operands: [number]
 }
+
+type FormulaNode {
+  operation: Operation
+  operands: Node[]
+}
+
+type CommutativeMonoidOperation = "min" | "max" | "add" | "mul"
+type Operation = CommutativeMonoidOperation |
+  "resistance" | // 
+  "frac" | // operands[0] / (operands[0] + operands[1])
+  "threshold_add" // operands[0] > operands[1] ? operands[2] : 0
 ```
 
-The `action` field indicates the type of calculation, and `dependencies` indicate the values used. Some formulas may already be calculated; they will be simple numbers. In addition, there are two unique formulas, `ReadFormula` and `WriteFormula`, both of which are relevant to the concept of *context*, which we will now discuss.
-
-## Context
-
-It is common to override the calculation for only a specific portion of a formula, such as EoSF4, which increases burst damage based on the character's energy recharge. Formulas in the same part of the hierarchy must use the same calculation for named formulas such as total HP or CRIT Rate. So we assign a *context* to a hierarchy using `WriteFormula`. The context in `WriteFormula` applies to the entry in its `dependencies` and all formulas in that hierarchy. At the other end, `ReadFormula` is used to retrieve results for an `id` from the current context. This means that formulas with the same context will use the same value for the `["total", "hp"]` calculation. The `ReadFormula` retrieves the formula only after all *editings* are performed. So it can be seen as a kind of late-binding that follows applied modifications.
-
-The `id` is a path from the context to the result. As an example, given a context
-
-```
-const context = {
-  a: {
-    b: 3
-  }
-}
-```
-
-the value at `id ["a", "b"]` is 3.
-
-After the formula is created (and appropriately edited), it is `optimized` into an opaque read-only form, which may not be serialization. So this process must be done after the worker boundary. The optimization mainly focuses on reducing unnecessary work and optimizing for repeated application of the formula
+The `operation` field indicates the type of the node, and `operands` indicate the values used. There are two unique nodes, `ReadNode` and `DataNode`, both of which are relevant to the concept of formula modification, which we will now discuss.
 
 ## Optimization
 
