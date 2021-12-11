@@ -13,9 +13,7 @@ The goal of the new formula engine includes
 
 # Type Structure
 
-This design breaks down formulas into simple blocks such as summation, production, read, etc. This allows for more stringent optimization, terms rearrangement, and potentially automatic finite differentiation.
-
-In this system, each *formula* calculates its result either from the results of other formulas (dependencies) or the external values. Thus, the chain of formula dependencies forms a hierarchy that specifies the necessary calculations. This hierarchy consists of nodes, with the root node representing the formula that we wish to compute. The type definitions of the node and its relevant objects are as follows.
+This design breaks down formulas into simple blocks such as summation, production, read, etc., allowing for more stringent optimization, terms rearrangement, and potentially automatic finite differentiation. Each *formula* computation either depends on the other formula values (dependencies) or the external values in this system. Thus, the chain of formula dependencies forms a hierarchy that specifies the necessary calculations. This hierarchy consists of nodes, with the root node representing the formula we wish to compute. The type definitions of the node and its relevant objects are as follows.
 
 ```
 export type Node = ConstantNode | ReadNode | FormulaNode | SubscriptNode | DataNode
@@ -54,11 +52,11 @@ type Info = {
 }
 ```
 
-The `operation` and `operands` field indicate the type of the node and the values it uses, respectively. Some nodes also have `info` field, which will be discussed when we discuss formula printing in later section. We defer the definition of `ReadNode` and `DataNode` until we discuss the mechanics of the formula modification.
+The `operation` and `operands` fields indicate the type of the node and the values it uses, respectively. Some nodes also have `info` fields, which we will discuss when discussing formula printing in a later section. Finally, we defer the definition of `ReadNode` and `DataNode` until we discuss the mechanics of the formula modification.
 
 ## Short Hands
 
-It is unwieldy to use the data structure described earlier. So we also add utility functions returning appropriate nodes. The name of the utility functions generally are the same as the `operation` field of the object. The list follows.
+It is unwieldy to use the data structure described earlier. So we also add utility functions returning appropriate nodes. The names of the utility functions generally are the same as the `operation` field of the object. The list follows.
 
 ```
 function min(...values: (number | Node)[]): FormulaNode
@@ -83,7 +81,25 @@ const sum = {
 }
 ```
 
-Throughout this proposal, we use the shorthands instead of the full `Node` object when appropriate.
+Throughout this proposal, we use the shorthands instead of the `Node` object when appropriate.
+
+## Cycles in the Graph
+
+Note that the tree represents the computation in [Static Single Assignment form](https://en.wikipedia.org/wiki/Static_single_assignment_form) (SSA), which is *by design* acyclic. Some formulas may appear to be cyclic when written out in the imperative form:
+
+```
+let b = ...
+let a = b + c
+let b = a + c
+```
+
+In such cases, the formula is not written in SSA form, and we can change the variables to turn them into SSA form.
+
+```
+let b = ...
+let a = b + c
+let b2 = a + c
+```
 
 # Optimization
 
@@ -115,4 +131,4 @@ Some formulas appear multiple times at different places in the hierarchy. We can
 Furthermore, if any two commutative monoid nodes have more than one common dependency, we can separate common nodes into a nested operand.
 
 
-Note that deduplication may create new opportunities for flattening and vice versa. Thus, we may repeat the two optimizations until no further progress is made. As long as each flattened entry is used only once (and deduplicated entries appear more than once), it is guaranteed to terminate.
+Note that deduplication may create new opportunities for flattening and vice versa. Thus, we may repeat the two optimizations until we can no longer progress. It is guaranteed to terminate as long as each flattened entry is used only once (and deduplicated entries appear more than once).
