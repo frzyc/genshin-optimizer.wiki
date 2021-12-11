@@ -200,12 +200,12 @@ Mapping
 
 Each `DataNode` contains the `Data` object for the `ReadNode` to read from.
 
-### Alternative Considered
+## Alternative Considered
 
-#### Fully Replaceable Nodes instead of `ReadNode`
+### Fully Replaceable Nodes instead of `ReadNode`
 
 Instead of designating some nodes as `ReadNode`, every node in this design in the hierarchy has a unique identifier, and the modification can be applied to any node with the given identifier(s). The problem with this design is that the identifiers can hardly be *unique* as different parts of the formula tend to share the same default/unmodified formulas (e.g. base ATK formula) but are applied with different modifications (e.g. different moves in the combo). Even when one always makes a copy when using the default formulas, it is still a challenge to properly identify the correct formula in the correct region in the hierarchy.
 
-#### Use `string` instead `string[]` for Keys
+### Use `string` instead `string[]` for Keys
 
 Technically, one can use the `string` for the keys instead of `string[]`. This would simplify the lookup process. However, using `string[]` allows us to modify the keys in a much more intuitive manner. For example, for the current character's total ATK, we can use `["total", "atk"]` for the key, and use `["mona", "total", "atk"]` when referring to specific character's total ATK.
