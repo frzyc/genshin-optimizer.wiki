@@ -7,105 +7,74 @@ The current calculation system is long overdue for an overhaul. It works well fo
 The goal of the new formula engine includes
 
 - High flexibility when editing the formula, including when the operations may depend on one another,
+- Ability to indicate that a portion of the code is reused at multiple places to avoid duplicate computations,
 - Fast repeated calculations (comparable to the old one) where each round has slightly different parameters, and
 - Ability to add multiple "final formulas" together to form multi-variate optimization.
 
-# Detailed Design
+# Type Structure
 
-We now discuss the design of the new formula engine.
+This design breaks down formulas into simple blocks such as summation, production, read, etc. This allows for more stringent optimization, terms rearrangement, and potentially automatic finite differentiation.
 
-## Storage Structure
-
-The new formula engine breaks down formulas into the simplest building blocks, such as summation, production, read, and write. This allows for more stringent optimization, terms rearrangement, and potentially auto-differentiation.
-
-In this system, each *formula* calculates its result either from the results of other formulas (dependencies) or the external values. Thus, the chain of formula dependencies forms a hierarchy that specifies the necessary calculations. This hierarchy consists of nodes, with the root node representing the formula that we wish to compute. The type structure of the node is as follows.
+In this system, each *formula* calculates its result either from the results of other formulas (dependencies) or the external values. Thus, the chain of formula dependencies forms a hierarchy that specifies the necessary calculations. This hierarchy consists of nodes, with the root node representing the formula that we wish to compute. The type definitions of the node and its relevant objects are as follows.
 
 ```
-type NodeBase = {
-  operation: "add" | "mul" | ...
+export type Node = ConstantNode | ReadNode | FormulaNode | SubscriptNode | DataNode
+
+interface NodeBase {
   operands: Node[]
 }
 
-type Node = Constant | ReadNode | Subscript | FormulaNode | DataNode
-
-type DataNode // Structure TBD
-
-// A single constant
-type Constant = {
-  operation: "const"
+interface ConstantNode extends NodeBase {
+  action: "const"
   value: number
 
-  operands: never[]
+  info?: Info
 }
-
-// "Read" from the given data
-type ReadNode = {
-  operation: "read"
-  key: Path<FormulaContext, Formula | undefined>
-
-  operands: never[]
-}
-
-// list[operands[0]]
-type SubscriptNode = {
-  operation: "subscript"
+interface SubscriptNode extends NodeBase {
+  action: "subscript"
   list: number[]
 
-  operands: [number]
+  info?: Info
 }
 
-type FormulaNode {
-  operation: Operation
-  operands: Node[]
+interface ReadNode extends NodeBase { /* TBD */ }
+interface DataNode extends NodeBase { /* TBD */ }
+
+interface FormulaNode extends NodeBase {
+  action: Operation
 }
 
-type CommutativeMonoidOperation = "min" | "max" | "add" | "mul"
-type Operation = CommutativeMonoidOperation |
-  "resistance" | // 
-  "frac" | // operands[0] / (operands[0] + operands[1])
-  "threshold_add" // operands[0] > operands[1] ? operands[2] : 0
+type CommutativeMonoidOperation = "min" | "max" | "sum" | "prod"
+type Operation = CommutativeMonoidOperation | "res" | "frac" | "threshold_add"
+
+type Info = {
+  name?: string
+  variant?: "physical" | ElementKey | ReactionModeKey
+  unit?: "%" | "flat"
+}
 ```
 
-The `operation` field indicates the type of the node, and `operands` indicate the values used. There are two unique nodes, `ReadNode` and `DataNode`, both of which are relevant to the concept of formula modification, which we will now discuss.
-
-## Optimization
-
-There are multiple optimizations one can do to the formula. This section list a few candidates.
-
-### Constant Folding
-
-The values of some formulas don't change across computations. We can directly replace it with fewer computations, such as
-
-- If all formula dependencies are a constant (`number`), we can apply the formula and replace it with the result,
-- If the index of the array subscript formula (`pick`) is a constant, we can apply the formula and replace it with the result,
-- We can always replace `ReadFormula` with the formula associated with its `id`, *if exist*, and
-- We can always replace `WriteFormula` with its dependencies (after applying `ReadFormula`).
-
-Note that some `ReadFormula` may not have associated value in its Context. In such cases, we treat them as inputs and don't constant-fold.
-
-### Merging Formulas
-
-Some formulas are mathematical groups, such as summation. We can merge nesting group formulas, e.g. `(1 + 2) + (3 + 4) => (1 + 2 + 3 + 4)`. However, we don't merge nested formulas **that are used multiple times in the hierarchy**. It is cheaper to keep the nested formula if they are used at least twice.
-
-### Deduplicating Formulas
-
-Some formulas appear multiple times at different places in the hierarchy. We can replace duplicated versions with a single, unified formula so that they can share the result. The formulas include
-
-- ReadFormula with the same `id`,
-- Any formulas with the same dependencies in the same order, and
-- Any group formulas with the same dependencies in any order.
-
-Furthermore, if any two group formulas have more than one common dependency, we can separate common entries into a nested formula.
-
-
-Note that deduplication may create new opportunities for merging and vice versa. Thus, we may repeat the two optimizations until no further progress is made. As long as each nested merged entry is used only once, and each deduplicated entry has two or more dependencies, it is guaranteed to terminate.
+The `operation` and `operands` field indicate the type of the node and the values it uses, respectively. Some nodes also have `info` field, which will be discussed when we discuss formula printing in later section. We defer the definition of `ReadNode` and `DataNode` until we discuss the mechanics of the formula modification.
 
 ## Short Hands
 
-It is unwieldy to use the data structure described in the earlier chapter. So we also add utility functions that return appropriate formula objects such as
+It is unwieldy to use the data structure described earlier. So we also add utility functions returning appropriate nodes. The name of the utility functions generally are the same as the `operation` field of the object. The list follows.
 
 ```
-const sum = add(formula1, formula2, ...)
+function min(...values: (number | Node)[]): FormulaNode
+function max(...values: (number | Node)[]): FormulaNode
+function sum(...values: (number | Node)[]): FormulaNode
+function prod(...values: (number | Node)[]): FormulaNode
+function frac(x: number | Node, c: number | Node): FormulaNode {
+function threshold_add(value: Node, threshold: number | Node, addition: number | Node): FormulaNode
+function subscript(index: Node, list: number[], info?: Info): SubscriptNode
+function res(base: number | Node): FormulaNode
+```
+
+For example,
+
+```
+const out = add(in1, in2, ...)
 
 // same as
 const sum = {
@@ -114,75 +83,36 @@ const sum = {
 }
 ```
 
-For contextual functions, we use the type system to make sure that all `ReadFormula` ids are set appropriately. To use contextual formulas, one must first create a context object
+Throughout this proposal, we use the shorthands instead of the full `Node` object when appropriate.
 
-```
-const context = {
-  a: {
-    b: formula1
-  }
-}
-```
+# Optimization
 
-Then pass it through the `readContext` utility function to create a list of `ReadFormula` with the same structure as the original context.
+There are multiple optimizations one can do to the hierarchy. This section list a few candidates.
 
-```
-const read = readContext(context, pathPrefix)
+## Constant Folding
 
-// same as
-const read = {
-  a: {
-    b: {
-      action: "read",
-      dependencies: [],
-      id: ['a', 'b'],
-    },
-  },
-}
-```
+The values of some nodes don't change across computations. We can directly replace it with fewer computations, such as
 
-### Example
+- If all operands are `Constant`s, we can apply the operation and replace it with the result (as another `Constant`),
 
-For an example of the usage of the new formula system, consider a simplified formula that calculates the total ATK. We first list all formulas and inputs in the context.
+Furthermore, for essentially any model of `ReadNode` and `DataNode`,
 
-```
-const input = readContext({
-  art: { atk: todo },
-  char: { atk: todo },
-  weapon: { atk: todo },
-})
+- We can always replace `ReadNode` with the node associated with its `key` *if such formula exists*, and
+- We can always replace `DataNode` with its only operand (`operands[0]`), after applying all `ReadNode`.
 
-const baseFormula = {
-  atk: add(input.char.atk, input.weapon.atk)
-}
-const base = readContext(baseFormula, ['base'])
+## Flattening
 
-const totalFormula = {
-  atk: add(base.atk, input.art.atk),
-}
-const total = readContext(totalFormula, ['total'])
+Some operations, such as `add` and `mul`, are [commutative monoid](https://en.wikipedia.org/wiki/Monoid#Commutative_monoid). We can merge nodes with the same commutative monoid operation, e.g. `add(add(1, 2), add(3, 4)) => add(1, 2, 3, 4)`. However, we don't merge nodes **that are used multiple times in the hierarchy**. It is more efficient to keep such nodes separated.
 
-const dmgFormula = {
-  dmg: mul(total.atk, ...)
-}
+## Deduplicating
 
-const context = {
-  base: baseFormula, total: totalFormula
-}
-const read = {
-  base, total, ...input
-}
-```
+Some formulas appear multiple times at different places in the hierarchy. We can replace the duplicated formula with either of the duplicated nodes so they can share the result. These formulas include
 
-At this point, `context` is a template for the basic formula that one can use, and `read` is a list of formulas that one can lazy load. We then make a copy of `context` to make an edit. For example, suppose that we have a modifier that increases `base.atk` by 10, then the code would be as follows.
+- `ReadNode`s with the same `key`,
+- Any nodes with the same dependencies in the same order, and
+- Any commutative monoid nodes with the same dependencies in any order.
+
+Furthermore, if any two commutative monoid nodes have more than one common dependency, we can separate common nodes into a nested operand.
 
 
-```
-const c = deepClone(context)
-const eager = c.base.atk, late = read.base.atk
-c.base.atk = add(10, c.base.atk)
-```
-
-In this case, all formulas that use `base.atk`, such as `c.total.atk`, will see that `base.atk` has been increased by 10.
-
-Note that `eager` is an eager binding that binds to the formula when it is read and so will have the formula `char.atk + weapon.atk`. OTOH, `late` is a late binding and will include all modifications to the `context[id]` afterward. That is, it'll have the formula `10 + (char.atk + weapon.atk)`.
+Note that deduplication may create new opportunities for flattening and vice versa. Thus, we may repeat the two optimizations until no further progress is made. As long as each flattened entry is used only once (and deduplicated entries appear more than once), it is guaranteed to terminate.
