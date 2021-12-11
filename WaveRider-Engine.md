@@ -151,18 +151,61 @@ Note that deduplication may create new opportunities for flattening and vice ver
 
 Note that the set of nodes described above is sufficient to specify any computations of rational numbers. However, it cannot be used to define functions that compute a specific calculation (e.g., average dmg) from some inputs (e.g. artifact stats). For example, the node `sum(1, prod(2, 3))` computes `1 + 2 * 3` but nothing else.
 
-## ReadNode
+## `ReadNode`
 
-To specify the input to the calculation, we use `ReadNode` as a placeholder, which will be replaced with appropriate nodes later on. The reason for this design is two-folded. On one hand, we can use `ReadNode` as a function *input* and replace those nodes with appropriate `ConstantNode` when computing the final values. On the other hand, we can also use `ReadNode` to describe any modification that changes the base calculation such as increasing the crit rate, which is par for the course for the Genshin Impact where essentially every character modify their stats and/or damage output in some way.
+To specify the input to the calculation, we use `ReadNode` as a placeholder, which will be replaced with appropriate nodes later on. The reason for this design is two-folded. On one hand, we can use `ReadNode` as a function *input* and replace those nodes with appropriate `ConstantNode` when computing the final values. On the other hand, we can also use `ReadNode` to describe any modification that changes the base calculation such as increasing the crit rate, which is par for the course for the Genshin Impact where essentially every character modifies his/her stats or damage outputs in some way.
 
-# Design for `ReadNode` Application
+## `DataNode`
 
-The `ReadNode`s only describes the *read* half of the story; there is also the *write half* where we replace `ReadNode`s with appropriate nodes. There are a few potential designs for the modifications. There are also a few requirements that the design must meet. The design MUST support
+The `ReadNode`s only describes the *read* half of the story; there is also the *write* half where we replace `ReadNode`s with appropriate nodes. There are a few potential designs for the modifications. There are also a few requirements that the design must meet. The design MUST support
 
 - multiple modifications to the same node; the modifications may come from different sources such as character constellation/ascension bonus, artifact set effects, etc., some of which may apply to the same node.
 - localized modifications; in formulas such as team buffs, only part of the hierarchy relevant to that character's buff would receive the modification as different members of the team have distinct bonus effects.
+- cascading modification; some modifications depend on other nodes, which may be further modified. The design must be able to identify and apply said (further) modification, potentially resulting in yet another layer of modification.
 - pre-modified formulas; common formulas such as total ATK can be written a priori, and the system would add modifications later.
 
-### Fully Replaceable Nodes as an Alternative to `ReadNode`
+We now discuss the two potential designs of `DataNode`. In every design, the `key` of the `ReadNode` is of type `string[]`. Furthermore, there is a `Data` type for mapping the `ReadNode.key` to formulas. The type definition of `Data` is as follows.
+
+```
+interface Data {
+  formulas: FormulaData
+}
+interface FormulaData {
+  operation?: never
+  [key: string]: FormulaContext | Node
+}
+```
+
+In this definition, each `Data` contains a `FormulaData`, which is a recursive object. The `key` of the `ReadNode` specifies the path from the root of the `FormulaData` to the appropriate formula. An example of `FormulaData` and its associated key-value mapping follows.
+
+```
+const data: Data = {
+  formula: {
+    total: {
+      enerRech_: sum(char.enerRech_, weapon.enerRech_, artifact.enerRech_),
+      critRate_: sum(char.critRate_, weapon.critRate_, artifact.critRate_),
+    },
+    base: {
+      atk: sum(char.atk, weapon.atk),
+    },
+  }
+}
+
+Mapping
+
+["total", "enerRech_"] => sum(char.enerRech_, weapon.enerRech_, artifact.enerRech_)
+["total", "critRate_"] => sum(char.critRate_, weapon.critRate_, artifact.critRate_)
+["base", "atk"]        => sum(char.atk, weapon.atk)
+```
+
+Each `DataNode` contains the `Data` object for the `ReadNode` to read from.
+
+### Alternative Considered
+
+#### Fully Replaceable Nodes instead of `ReadNode`
 
 Instead of designating some nodes as `ReadNode`, every node in this design in the hierarchy has a unique identifier, and the modification can be applied to any node with the given identifier(s). The problem with this design is that the identifiers can hardly be *unique* as different parts of the formula tend to share the same default/unmodified formulas (e.g. base ATK formula) but are applied with different modifications (e.g. different moves in the combo). Even when one always makes a copy when using the default formulas, it is still a challenge to properly identify the correct formula in the correct region in the hierarchy.
+
+#### Use `string` instead `string[]` for Keys
+
+Technically, one can use the `string` for the keys instead of `string[]`. This would simplify the lookup process. However, using `string[]` allows us to modify the keys in a much more intuitive manner. For example, for the current character's total ATK, we can use `["total", "atk"]` for the key, and use `["mona", "total", "atk"]` when referring to specific character's total ATK.
