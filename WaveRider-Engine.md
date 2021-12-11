@@ -208,4 +208,4 @@ Instead of designating some nodes as `ReadNode`, every node in this design in th
 
 ### Use `string` instead `string[]` for Keys
 
-Technically, one can use the `string` for the keys instead of `string[]`. This would simplify the lookup process. However, using `string[]` allows us to modify the keys in a much more intuitive manner. For example, for the current character's total ATK, we can use `["total", "atk"]` for the key, and use `["mona", "total", "atk"]` when referring to specific character's total ATK.
+Technically, one can use the `string` for the keys instead of `string[]`. This would simplify the lookup process. However, using `string[]` allows us to modify the keys in a much more intuitive manner. For example, for the current character's total ATK, we can use `["total", "atk"]` for the key, and use `["mona", "total", "atk"]` when referring to specific character's total ATK with minimal changes to the `Data` object. This feature of `string[]` keys play a crucial role in designing a structure for team buff, which requires accessing data from multiple `Data` sources.
