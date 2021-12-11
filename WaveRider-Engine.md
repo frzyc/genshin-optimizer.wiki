@@ -59,10 +59,11 @@ The `operation` and `operands` fields indicate the type of the node and the valu
 It is unwieldy to use the data structure described earlier. So we also add utility functions returning appropriate nodes. The names of the utility functions generally are the same as the `operation` field of the object. The list follows.
 
 ```
+function sum(...values: (number | Node)[]): FormulaNode // `add` Node
+function prod(...values: (number | Node)[]): FormulaNode // `mul` Node
+
 function min(...values: (number | Node)[]): FormulaNode
 function max(...values: (number | Node)[]): FormulaNode
-function sum(...values: (number | Node)[]): FormulaNode
-function prod(...values: (number | Node)[]): FormulaNode
 function frac(x: number | Node, c: number | Node): FormulaNode {
 function threshold_add(value: Node, threshold: number | Node, addition: number | Node): FormulaNode
 function subscript(index: Node, list: number[], info?: Info): SubscriptNode
@@ -72,16 +73,29 @@ function res(base: number | Node): FormulaNode
 For example,
 
 ```
+const in1 = prod(a, b, ...)
 const out = add(in1, in2, ...)
 
 // same as
 const sum = {
   action: "add",
-  dependencies: [formula1, formula2, ...]
+  dependencies: [in1, in2, ...]
 }
 ```
 
-Throughout this proposal, we use the shorthands instead of the `Node` object when appropriate.
+In some scenarios, it is also useful to express the hierarchy as a tree with the operation as the name of each node. The above `out` node would be equivalently expressed with
+
+```
+- add // out
+ - mul // in1
+  - a
+  - b
+  - ...
+ - in2
+ - ...
+```
+
+Throughout this proposal, we use either form of the shorthands as appropriate.
 
 ## Cycles in the Graph
 
@@ -132,3 +146,23 @@ Furthermore, if any two commutative monoid nodes have more than one common depen
 
 
 Note that deduplication may create new opportunities for flattening and vice versa. Thus, we may repeat the two optimizations until we can no longer progress. It is guaranteed to terminate as long as each flattened entry is used only once (and deduplicated entries appear more than once).
+
+# Formula Modification
+
+Note that the set of nodes described above is sufficient to specify any computations of rational numbers. However, it cannot be used to define functions that compute a specific calculation (e.g., average dmg) from some inputs (e.g. artifact stats). For example, the node `sum(1, prod(2, 3))` computes `1 + 2 * 3` but nothing else.
+
+## ReadNode
+
+To specify the input to the calculation, we use `ReadNode` as a placeholder, which will be replaced with appropriate nodes later on. The reason for this design is two-folded. On one hand, we can use `ReadNode` as a function *input* and replace those nodes with appropriate `ConstantNode` when computing the final values. On the other hand, we can also use `ReadNode` to describe any modification that changes the base calculation such as increasing the crit rate, which is par for the course for the Genshin Impact where essentially every character modify their stats and/or damage output in some way.
+
+# Design for `ReadNode` Application
+
+The `ReadNode`s only describes the *read* half of the story; there is also the *write half* where we replace `ReadNode`s with appropriate nodes. There are a few potential designs for the modifications. There are also a few requirements that the design must meet. The design MUST support
+
+- multiple modifications to the same node; the modifications may come from different sources such as character constellation/ascension bonus, artifact set effects, etc., some of which may apply to the same node.
+- localized modifications; in formulas such as team buffs, only part of the hierarchy relevant to that character's buff would receive the modification as different members of the team have distinct bonus effects.
+- pre-modified formulas; common formulas such as total ATK can be written a priori, and the system would add modifications later.
+
+### Fully Replaceable Nodes as an Alternative to `ReadNode`
+
+Instead of designating some nodes as `ReadNode`, every node in this design in the hierarchy has a unique identifier, and the modification can be applied to any node with the given identifier(s). The problem with this design is that the identifiers can hardly be *unique* as different parts of the formula tend to share the same default/unmodified formulas (e.g. base ATK formula) but are applied with different modifications (e.g. different moves in the combo). Even when one always makes a copy when using the default formulas, it is still a challenge to properly identify the correct formula in the correct region in the hierarchy.
