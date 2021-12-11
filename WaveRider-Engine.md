@@ -421,7 +421,9 @@ Ganyu's Data {
     cryoDmg_: threshold_add(4, input.char.ascension, 20)
   },
   enemy: {
-    cryo_res: threshold_add(1, input.char.constellation, -15)
+    res: {
+      cryo: threshold_add(1, input.char.constellation, -15)
+    }
   },
 }
 
@@ -460,9 +462,11 @@ FrostFlake Data {
     value: input.hit.avg, // Pick Avg dmg
   },
   enemy: {
-    res_: input.enemy.cryo_res, // Choose cryo resistance as dmg
-    // Extra Cryo reduction for C1, which is FF-specific
-    cryo_res_: threshold_add(1, input.char.constellation, -15),
+    res: {
+      base: input.enemy.cryo_res, // Choose cryo resistance as dmg
+      // Extra Cryo reduction for C1, which is FF-specific
+      cryo: threshold_add(1, input.char.constellation, -15),
+    } 
   },
 }
 
@@ -472,7 +476,9 @@ Auto ATK Data {
     value: input.hit.avg,
   },
   enemy: {
-    res_: input.enemy.cryo_res // Choose cryo resistance as dmg
+    res: {
+      base: input.enemy.res.physical // Choose physical resistance as dmg
+    }
   },
 }
 
@@ -493,4 +499,4 @@ Node 3   - data [ Ganyy, User's Ganyu, Weapon, Auto, Enemy ]
 
 and compute the final value.
 
-This may look intimidating, but given the `ReadData` rule when looking up the `DataNode`, we know that each `ReadNode` is the combination of all the `Data` in the `DataNode`. For example, the value of `input.enemy.res_` at Node 2 will simply be `sum(common.enemy.cryo_res_, frostflake.enemy.cryo_res_)`, while its value at Node 3 will instead be `sum(common.enemy.cryo_res_)` as there is no move-specific modifier from her auto-attack.
+This may look intimidating, but given the `ReadData` rule when looking up the `DataNode`, we know that each `ReadNode` is the combination of all the `Data` in the `DataNode`. For example, the value of `input.enemy.res_` at Node 2 will simply be `sum(common.enemy.cryo_res_, frostflake.enemy.res.cryo)`, while its value at Node 3 will instead be `sum(common.enemy.res.physical)`.
