@@ -5,7 +5,7 @@ nx run frontend:build:development
 source-map-explorer 'dist/apps/frontend/*.js'
 ```
 
-## Alternate bundle analyzer
+## Webpack Bundle Analyzer
 ```
 nx run frontend:build:development
 npx webpack-bundle-analyzer dist\apps\frontend\stats.json
