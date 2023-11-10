@@ -2,7 +2,7 @@
 
 All projects have a common dependency task structure: `[build <= build-*] <= gen-file <= load-dm`. The process of each task is as follows
 
-- `load-dm` pulls an external repo as necessary, and puts the repo in an appropriate, fixed location,
+- `load-dm` pulls an external repo as necessary and puts the repo in an appropriate, fixed location,
 - `gen-file` creates files that are not committed, usually with a `-gen` infix in the name, usually using a repo loaded with `load-dm`,
 - `build-*` compiles the project using the generated file into a CommonJS artifact in `dist/`
 - `build` is a no-op task that links together each task.
@@ -11,13 +11,15 @@ We separate the compiling task into multiple `build-*` because each compiler req
 
 If project A depends on another project B, the `build-*` task of project A will depend on `build` task of project B. As such,  build artifacts from project B in `dist/` will be created before project A starts compilation. A sole exception to this rule is `build-webpack` (of project), which only depends on `gen-file` (of project B). This is because Webpack uses explicitly the source code (of project B) directly, instead of the compilation artifact in `dist/`. It is currently unclear whether this applies to `build-vite` or `build-tsc` as well.
 
+`serve` tasks are somewhat special, and does not depend on `build`. Instead, each uses its own `buildTarget` with appropriate target and configuration, generally `<project>:build-webpack:<dev/prod>` or `<project>:build-vite:<dev/prod>`, which in turn follows the dependency rules outlined above.
+
 # Pitfalls on nx configuration
 
 This section includes, in no particular order, pitfalls for nx configuration, which may lead to a bug when configuring task graph. These behaviors may change with nx versions.
 
 ## `dependsOn` field is not transitive across projects
 
-I am not able to determine the exact rules for this, but even if `build-*` on project A depends on `build` on project B, and `build` on project B depends on `gen-file` on project B, it does *NOT* imply that `build-*` on project A depends on `gen-file` on project B. One has to include `dependsOn: "^gen-file"` to `build-*` on project A to appropriately create a transitive configuration.
+I am unable to determine the exact rules for this, but even if `build-*` on project A depends on `build` on project B, and `build` on project B depends on `gen-file` on project B, it does *NOT* imply that `build-*` on project A depends on `gen-file` on project B. One has to include `dependsOn: "^gen-file"` to `build-*` on project A to create a transitive configuration appropriately.
 
 ## Multiple `dependsOn` field override each other
 
