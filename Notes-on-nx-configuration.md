@@ -11,7 +11,7 @@ We separate the compiling task into multiple `build-*` because each compiler req
 
 If project A depends on another project B, the `build-*` task of project A will depend on `build` task of project B. As such,  build artifacts from project B in `dist/` will be created before project A starts compilation. A sole exception to this rule is `build-webpack` (of project A), which only depends on `gen-file` (of project B). This is because Webpack uses explicitly the source code (of project B) directly, instead of the compilation artifact in `dist/`. It is currently unclear whether this applies to `build-vite` or `build-tsc` as well.
 
-`serve` tasks are somewhat special, and does not depend on `build`. Instead, each uses its own `buildTarget` with appropriate target and configuration, generally `<project>:build-webpack:<dev/prod>` or `<project>:build-vite:<dev/prod>`, which in turn follows the dependency rules outlined above. Note that `serve` dependency does not show on `nx graph` as it uses `buildTarget` instead of `dependsOn`, to see the dependencies, instead focus on `<project>:build-*:<dev/prod>`.
+`serve` tasks are somewhat special, and does not depend on `build`. Instead, each uses its own `buildTarget` with appropriate target and configuration, generally `<project>:build-webpack:<dev/prod>` or `<project>:build-vite:<dev/prod>`, which in turn follows the dependency rules outlined above.
 
 # Pitfalls on nx configuration
 
