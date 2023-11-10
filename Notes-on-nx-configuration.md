@@ -27,4 +27,4 @@ Even with an empty configuration, a task, e.g., `build`, must be included in eac
 
 ## `dependsOn` field is not transitive across projects
 
-I am unable to determine the exact rules for this, but even if `build-*` on project A depends on `build` on project B, and `build` on project B depends on `gen-file` on project B, it does *NOT* imply that `build-*` on project A depends on `gen-file` on project B. One has to include `dependsOn: "^gen-file"` to `build-*` on project A to create a transitive configuration appropriately.
+I am unable to determine the exact rules for this, but even if `build-*` on project A depends on `build` on project B, and `build` on project B depends on `gen-file` on project B, it does *NOT* imply that `build-*` on project A depends on `gen-file` on project B. One has to include `dependsOn: "^gen-file"` to `build-*` on project A to "simulate" the transitive property appropriately.
