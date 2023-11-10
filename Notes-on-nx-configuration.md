@@ -1,4 +1,4 @@
-# Task Graph Structure
+# Task graph structure
 
 All projects have a common dependency task structure: `[build <= build-*] <= gen-file <= load-dm`. The process of each task is as follows
 
@@ -17,7 +17,7 @@ If project A depends on another project B, the `build-*` task of project A will 
 
 This section includes, in no particular order, pitfalls for nx configuration, which may lead to a bug when configuring task graph. These behaviors may change with nx versions.
 
-## Multiple `dependsOn` field override each other
+## Multiple `dependsOn` fields override each other
 
 If a task has multiple `dependsOn` values, one in `nx.json`, and another in the project's `project.json`, the value in `project.json` will *override* the value in `nx.json`. nx does *NOT* append the dependencies in the two lists. If the intended behaviour is to have the items in both lists, the value of `dependsOn` in `project.json` has to also include the entries in `nx.json` as well.
 
