@@ -17,10 +17,6 @@ If project A depends on another project B, the `build-*` task of project A will 
 
 This section includes, in no particular order, pitfalls for nx configuration, which may lead to a bug when configuring task graph. These behaviors may change with nx versions.
 
-## `dependsOn` field is not transitive across projects
-
-I am unable to determine the exact rules for this, but even if `build-*` on project A depends on `build` on project B, and `build` on project B depends on `gen-file` on project B, it does *NOT* imply that `build-*` on project A depends on `gen-file` on project B. One has to include `dependsOn: "^gen-file"` to `build-*` on project A to create a transitive configuration appropriately.
-
 ## Multiple `dependsOn` field override each other
 
 If a task has multiple `dependsOn` values, one in `nx.json`, and another in the project's `project.json`, the value in `project.json` will *override* the value in `nx.json`. nx does *NOT* append the dependencies in the two lists. If the intended behaviour is to have the items in both lists, the value of `dependsOn` in `project.json` has to also include the entries in `nx.json` as well.
@@ -28,3 +24,7 @@ If a task has multiple `dependsOn` values, one in `nx.json`, and another in the 
 ## Task must be included, even with an empty configuration, to apply `dependsOn` transitively
 
 Even with an empty configuration, a task, e.g., `build`, must be included in each project's `project.json` so that `dependsOn` field applies transitively with `build` task in the middle.
+
+## `dependsOn` field is not transitive across projects
+
+I am unable to determine the exact rules for this, but even if `build-*` on project A depends on `build` on project B, and `build` on project B depends on `gen-file` on project B, it does *NOT* imply that `build-*` on project A depends on `gen-file` on project B. One has to include `dependsOn: "^gen-file"` to `build-*` on project A to create a transitive configuration appropriately.
