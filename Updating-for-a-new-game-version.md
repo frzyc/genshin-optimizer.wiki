@@ -12,6 +12,6 @@
 1. Update `apps/frontend/src/app/PageScanner/index.tsx` to reflect the newest game version for all scanners (under the assumption that there are no breaking scanning changes in this update).
 1. If there are new characters, update the silly wisher assets.
     * See `libs/gi/silly-wisher/README.md` and `libs/gi/silly-wisher-names/README.md` for more instructions.
-1. If you did not update `libs/gi/dm/Texture2D`: Run `nx run gi-assets:gen-file`. Then, you will now need to manually fetch the assets from https://ambr.top or similar, and place them in the respective subfolder within `libs/gi/assets/gen`.
+1. If you did not update `libs/gi/dm/Texture2D` from earlier: Run `nx run gi-assets:gen-file`. Then, you will now need to manually fetch the assets from https://ambr.top or similar, and place them in the respective subfolder within `libs/gi/assets/gen`.
 1. Run `nx serve frontend` and test your changes.
   
