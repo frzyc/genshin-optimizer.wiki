@@ -1,5 +1,5 @@
 # Commands 
-Note: all commands here assume you have installed `nx` globally. If you do not, append all `nx` calls with `npx nx`.
+Note: all commands here assume you have installed `nx` globally. If you do not, append all `nx` calls with `yarn nx`.
 
 # Install dependencies
 ```
