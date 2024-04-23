@@ -6,6 +6,9 @@ For example, generating the Star Rail UI library named `sr-ui`:
 
 `nx g lib sr-ui --directory libs/sr/ui --importPath @genshin-optimizer/sr/ui`
 
+## tsconfig.base.json
+If you generate a React library, and you change the base barrel file from `index.ts` to `index.tsx`, make sure to update `tsconfig.base.json` as well.
+
 ## Vitest
 If you choose to generate unit tests for your library, and they use Vitest, you will need to add the following to `defineConfig` in `vitest.config.ts`:
 
