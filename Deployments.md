@@ -23,7 +23,7 @@ The re-run will show a failure (due to being unable to create a release + tag th
 
 ### Redeploy current version with a new build
 In the case of non-code changes that need to be incorporated into the site, such as envfile changes, we may want to redeploy the current version, but with a new build.
-To do so, follow the same steps in [Rollback to previous version](#Rollback-to-previous-version) above.
+To do so, follow the same steps in [Rollback to previous version](#Rollback-to-previous-version) above, selecting the latest version instead of a previous one.
 
 # PR/Beta Deployments
 TODO
