@@ -26,4 +26,11 @@ In the case of non-code changes that need to be incorporated into the site, such
 To do so, follow the same steps in [Rollback to previous version](#Rollback-to-previous-version) above, selecting the latest version instead of a previous one.
 
 # PR/Beta Deployments
+## Known Issues
+* If your PR is > 300 files, and the first 300 files happen to be all within the `paths-ignore` of a specific check, whereas the rest of your files would not be within `paths-ignore`, your workflow will fail to run.
+  > Diffs are limited to 300 files. If there are files changed that aren't matched in the first 300 files returned by the filter, the workflow will not run. You may need to create more specific filters so that the workflow will run automatically.
+
+  [Source](https://docs.github.com/en/actions/using-workflows/workflow-syntax-for-github-actions#git-diff-comparisons)  
+  [Example](https://github.com/frzyc/genshin-optimizer/pull/2253)
+
 TODO
