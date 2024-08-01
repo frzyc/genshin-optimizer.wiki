@@ -6,6 +6,26 @@ For example, generating the Star Rail UI library named `sr-ui`:
 
 `nx g lib sr-ui --directory libs/sr/ui --importPath @genshin-optimizer/sr/ui`
 
+## Linting setup
+Please update `.eslintrc.json` with this new section:
+```json
+  "parserOptions": {
+    "project": "libs/$dir/$lib/tsconfig.eslint.json"
+  }
+```
+And create a new `tsconfig.eslint.json` with the following contents:
+```json
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "../../dist/out-tsc",
+    "types": ["node"]
+  },
+  "include": ["**/*.ts", "**/*.tsx"]
+}
+```
+These help limit the files parsed for linting, speeding up lint times. See https://github.com/frzyc/genshin-optimizer/pull/2353 for more details.
+
 ## tsconfig.base.json
 If you generate a React library, and you change the base barrel file from `index.ts` to `index.tsx`, make sure to update `tsconfig.base.json` as well.
 
