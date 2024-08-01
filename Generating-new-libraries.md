@@ -7,7 +7,7 @@ For example, generating the Star Rail UI library named `sr-ui`:
 `nx g lib sr-ui --directory libs/sr/ui --importPath @genshin-optimizer/sr/ui`
 
 ## Linting setup
-Please update `.eslintrc.json` with this new section:
+Please update `.eslintrc.json` with this new section, replacing `$dir` and `$lib` similar to before:
 ```json
   "parserOptions": {
     "project": "libs/$dir/$lib/tsconfig.eslint.json"
