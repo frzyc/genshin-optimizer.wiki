@@ -24,4 +24,5 @@
     ```
 1. Update the template files as needed.
 1. Run `nx serve frontend` and test your changes.
-  
+
+See [this PR](https://github.com/frzyc/genshin-optimizer/pull/3032) for an example.
