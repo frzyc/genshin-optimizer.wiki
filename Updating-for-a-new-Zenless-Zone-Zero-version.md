@@ -18,6 +18,7 @@
 1. Copy the contents of, or symlink the new `Texture2D` folder to `libs/zzz/dm/assets`. Inside of the `assets` folder should be images without an intermediary folder.
 1. Run
     ```
+    nx run-many -t gen-file --projects=zzz-* --skip-nx-cache --verbose
     nx generate @genshin-optimizer/zzz/formula:gen-all-sheets --verbose
     nx generate @genshin-optimizer/zzz/formula-ui:gen-all-sheets --verbose
     nx generate @genshin-optimizer/zzz/stats:gen-all-maps --verbose
