@@ -26,5 +26,6 @@ Run
 `nx gen-file common-localization` will create a `libs\common\localization\main_gen.json`. This file is a combination of all the common/gi/sr namespaced translations, and can be uploaded directly to POEditor.
 
 ## Updating Translations from POEditor
-Use the POEditor Github integrations to download non-english translations into `/libs/common/localization/Translated`, and run 
+Create a branch on the repo called `localization`, then use the [POEditor Github Integration](https://poeditor.com/github/shared?by=VEZTAvD6) to download non-english translations into `/libs/common/localization/Translated`, and run 
 `nx gen-file common-localization` to propagate the translations into their respective namespaces.
+- Note: Selecting a language with 0% to export will cause a silent failure. Only export languages with > 0% completion.
