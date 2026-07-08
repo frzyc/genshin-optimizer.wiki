@@ -1,6 +1,11 @@
 1. Update `libs/gi/consts/src` files with new character, artifact and/or weapon keys.
 1. Update `libs/gi/dm/src/` files with new character, artifact and/or weapon mappings. You can find the IDs in the URL of their respective page at https://ambr.top.
 1. [Optional] Update `libs/gi/dm/Texture2D` with the new assets. If you don't do this, you will need to manually fetch the assets from https://ambr.top or similar sites later in the process.
+    1. Download [AnimeStudio](https://nightly.link/Escartem/AnimeStudio/workflows/build/master) (any .net version is fine)
+    1. Run the following command, changing the path to `Blocks` and `AnimeStudio` as needed.
+        * `Blocks` can be found at `<Genshin-Install-Path>/Genshin Impact game/GenshinImpact_Data/StreamingAssets/AssetBundles/blocks`
+        * `.\AnimeStudio-CLI\AnimeStudio.CLI.exe ./Blocks --game GI --types Texture2D --names "^(UI_Talent|Skill|UI_AvatarIcon|UI_NameCardPic|UI_EquipIcon|UI_RelicIcon)"`
+    1. Copy the contents of, or symlink the new `Texture2D` folder to `libs/zzz/dm/assets`. Inside of the `assets` folder should be images without an intermediary folder.
 1. If there are new characters, download their character card, add it to `libs/gi/char-cards/src` and also update `libs/gi/char-cards/src/index.ts`
     * See `libs/gi/char-cards/README.md` for more instructions.
 1. Run `yarn run update-dm` to fetch the latest datamine repo commit.
