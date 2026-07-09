@@ -19,4 +19,50 @@
     * See `libs/gi/silly-wisher/README.md` and `libs/gi/silly-wisher-names/README.md` for more instructions.
 1. If you did not update `libs/gi/dm/Texture2D` from earlier: Run `nx run gi-assets:gen-file`. Then, fetch the assets from https://ambr.top or similar, and place them in the respective subfolder within `libs/gi/assets/gen`.
 1. Run `nx serve frontend` and test your changes.
-  
+
+## Generating Constellation Images for #multi-opt-collection
+This Powershell script will process the constellation images and turn them into thicker, more vibrant versions to be used as the images in the #multi-opt-collection channel. It requires [ImageMagick](https://imagemagick.org).
+
+```ps
+function DoesColorExist{param([string]$Histogram, [string]$ColorHex)
+	$Histogram | Select-String -Pattern "$($ColorHex.ToUpper())" -Quiet
+}
+function ProcessImage{param([string]$Path, [string]$FileName, [string]$Color)
+	$file = "$($Path)/$($FileName)"
+	magick $file $file -geometry +1+1 -composite $file -geometry +1-1 -composite $file -geometry -1-1 -composite $file -geometry -1+1 -composite -alpha set -channel A -level 0,5% +channel -remap "Genshin/Cons/Palettes/$($Color).png" -blur 0x0.75 "Genshin/Cons/Modified/$($FileName)"
+}
+function CreatePalette{param([string]$Name, [string]$ColorHex)
+	magick xc:$ColorHex xc:#00000000 +append "Genshin/Cons/Palettes/$($Name).png"
+}
+$eles = "anemo", "cryo", "dendro", "electro", "geo", "hydro", "pyro"
+$gameColors = [PSCustomObject]@{
+	anemo = "#08AD9200"
+	cryo = "#37FFFF00"
+	dendro = "#43930000"
+	electro = "#9A38FF00"
+	geo = "#FF690000"
+	hydro = "#0086FF00"
+	pyro = "#FF220000"
+}
+$desiredColors = [PSCustomObject]@{
+	anemo = "#00ff96"
+	cryo = "#00ffff"
+	dendro = "#96ff00"
+	electro = "#ff00ff"
+	geo = "#ffc800"
+	hydro = "#00c8ff"
+	pyro = "#ff0000"
+}
+foreach ($ele in $eles) {
+	CreatePalette -Name $ele -ColorHex $desiredColors.($ele)
+}
+Get-ChildItem -Path Genshin/Texture2D | Where-Object { $_.Name -like "Eff_UI_Talent_*.png" } | Foreach-Object {
+	echo "Processing $($_.Name)"
+	$histogram = magick $_.FullName -colorspace RGB -format %c -depth 8 histogram:info:-
+	foreach ($ele in $eles) {
+		if (DoesColorExist -Histogram $histogram -ColorHex $gameColors.($ele)) {
+			ProcessImage -Path $_.Directory.FullName -FileName $_.Name -Color $ele
+		}
+	}
+}
+```
