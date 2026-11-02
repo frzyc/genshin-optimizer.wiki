@@ -1,5 +1,5 @@
 1. Update `libs/gi/consts/src` files with new character, artifact and/or weapon keys.
-1. Update `libs/gi/dm/src/` files with new character, artifact and/or weapon mappings. You can find the IDs in the URL of their respective page at https://ambr.top.
+1. Update `libs/gi/dm/src/` files with new debof, character, artifact and/or weapon mappings. You can find the IDs in the URL of their respective page at https://ambr.top.
 1. [Optional] Update `libs/gi/dm/Texture2D` with the new assets. If you don't do this, you will need to manually fetch the assets from https://ambr.top or similar sites later in the process.
     1. Download [AnimeStudio](https://nightly.link/Escartem/AnimeStudio/workflows/build/master) (any .net version is fine)
     1. Run the following command, changing the path to `Blocks` and `AnimeStudio` as needed.
